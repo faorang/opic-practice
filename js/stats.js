@@ -9,6 +9,19 @@ export async function doneAttempts() {
   return list.filter((a) => a.status === 'done' && a.feedback).sort((a, b) => b.createdAt - a.createdAt);
 }
 
+/** 기준별 누적 통과율 (약한 순). done 은 최신순 — 문구는 가장 최근 기록의 것을 씀 */
+export function criteriaRates(done) {
+  const by = new Map();
+  for (const a of done) {
+    for (const c of a.feedback?.criteria || []) {
+      const r = by.get(c.id) || by.set(c.id, { id: c.id, ko: c.ko, pass: 0, n: 0 }).get(c.id);
+      r.n++;
+      if (c.pass) r.pass++;
+    }
+  }
+  return [...by.values()].map((r) => ({ ...r, rate: r.pass / r.n })).sort((x, y) => x.rate - y.rate || y.n - x.n);
+}
+
 export async function computeStats() {
   const done = await doneAttempts();
   const scoreSum = {}; const scoreCnt = {};
@@ -56,6 +69,7 @@ export async function computeStats() {
     groups,
     weakestGroup: groups.find((g) => g.avg != null && g.n >= 1) || null,
     grammarTop,
+    criteria: criteriaRates(done),
     shortRatio: done.length ? shortCount / done.length : 0,
     avgWpm: wpmCnt ? Math.round(wpmSum / wpmCnt) : null,
     memorized,

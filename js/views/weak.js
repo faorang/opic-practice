@@ -35,6 +35,14 @@ export async function render(view) {
         <button class="btn tiny" data-gid="${g.id}" data-label="${esc(g.label)}">연습</button></div>`).join('')}
     </div>
 
+    <div class="card"><b>기준 통과율 (약한 순)</b>
+      ${st.criteria.length ? st.criteria.map((c) => `
+        <div class="fix">
+          <div class="small">${esc(c.ko)}</div>
+          <div class="row gap"><div class="bar grow"><div style="width:${c.rate * 100}%"></div></div><b class="small">${Math.round(c.rate * 100)}% (${c.pass}/${c.n})</b></div>
+        </div>`).join('') : '<div class="small muted">기준 점검을 받은 답변이 아직 없습니다. 새로 분석한 답변부터 쌓입니다.</div>'}
+    </div>
+
     <div class="card"><b>자주 틀리는 문법</b>
       ${st.grammarTop.length ? st.grammarTop.slice(0, 6).map((g) => `
         <details><summary>${esc(g.cat)} <span class="tag">${g.n}회</span></summary>
