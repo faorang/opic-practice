@@ -36,7 +36,7 @@ export async function render(view) {
     <div class="card">
       <b>시험 설정</b>
       <label class="field">연습 난이도 · 모의고사 Self Assessment 기본 선택값
-        <select id="difficulty">${[3, 4, 5, 6].map((d) => `<option value="${d}" ${s.difficulty === d ? 'selected' : ''}>${d}${d === 5 ? ' (기본)' : ''}</option>`).join('')}</select></label>
+        <select id="difficulty">${[3, 4, 5, 6].map((d) => `<option value="${d}" ${s.difficulty === d ? 'selected' : ''}>${d}${d === 6 ? ' (기본)' : ''}</option>`).join('')}</select></label>
       <label class="opt"><input type="checkbox" id="autoRecord" ${s.autoRecord ? 'checked' : ''}> 질문이 끝나면 자동으로 녹음 시작 (실제 시험 방식)</label>
       <label class="field">내 정보 메모 (모범답안·추천 답변을 내 상황에 맞추는 데 사용)
         <textarea id="profileNote" rows="3" placeholder="예: 20대 후반, 반도체 장비 설계 교육 수강 중, 서울 아파트에서 가족과 거주, 주말에 공원 산책과 카페를 좋아함">${esc(s.profileNote)}</textarea></label>

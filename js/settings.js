@@ -5,7 +5,7 @@ export const DEFAULTS = {
   apiKey: '',
   feedbackModel: 'gemini-3.8-flash',   // 설정 화면의 '모델 목록 불러오기'로 바꿀 수 있음
   lookupModel: 'gemini-3.5-flash-lite',
-  difficulty: 5,
+  difficulty: 6,
   autoRecord: true,
   mockHints: true,                     // 모의고사 중 참고 스크립트 버튼 (연습용)
   mockInstantScore: true,              // 모의고사 문항마다 바로 채점 (연습용)
