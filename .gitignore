@@ -1,0 +1,5 @@
+# 교재 스크립트 파일 (커밋 금지)
+opic_scripts*.json
+
+# 그래픽 드라이버가 만드는 로그 폴더
+NVIDIA Corporation/
