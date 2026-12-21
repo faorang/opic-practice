@@ -9,14 +9,18 @@ export async function doneAttempts() {
   return list.filter((a) => a.status === 'done' && a.feedback).sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** 기준별 누적 통과율 (약한 순). done 은 최신순 — 문구는 가장 최근 기록의 것을 씀 */
+/** 기준별 누적 통과율 (약한 순). done 은 최신순 — 문구는 가장 최근 기록의 것을 씀.
+ *  retry = 그 질문의 가장 최근 판정이 미흡인 질문 id (다시 답해서 통과하면 빠짐) */
 export function criteriaRates(done) {
   const by = new Map();
+  const seen = new Set();
   for (const a of done) {
     for (const c of a.feedback?.criteria || []) {
-      const r = by.get(c.id) || by.set(c.id, { id: c.id, ko: c.ko, pass: 0, n: 0 }).get(c.id);
+      const r = by.get(c.id) || by.set(c.id, { id: c.id, ko: c.ko, pass: 0, n: 0, retry: [] }).get(c.id);
       r.n++;
       if (c.pass) r.pass++;
+      const key = `${c.id}|${a.qid}`;
+      if (!seen.has(key)) { seen.add(key); if (!c.pass) r.retry.push(a.qid); }
     }
   }
   return [...by.values()].map((r) => ({ ...r, rate: r.pass / r.n })).sort((x, y) => x.rate - y.rate || y.n - x.n);
