@@ -121,8 +121,10 @@
       "내 답변을 고친 것"으로 강화(등급 제한·스타일 팁 제거).
 - [x] 5단계: 피드백 화면(`feedbackHtml`)에 기준 체크리스트 → 내용 보충 → 문법 보충(종류별 묶음) → 고쳐 쓴 답변 순서로 표시.
 - [x] 6단계: 내 서베이 확인. README와 동일한 선택이 이미 기본값(`MY_SURVEY`)이고 제외 주제(`EXCLUDED`)도 맞아서 코드 변경 없음.
-- [ ] 7단계: 서비스 워커 캐시 버전을 올리고, 스크립트 파일이 커밋에 포함되지 않는지 확인한 뒤
-      GitHub Pages로 배포한다. (현재 커밋 0개, remote 없음, 브랜치 `master`)
+- [x] 7단계: `.gitignore` 추가(교재 스크립트 제외), `main` 브랜치로 `origin`(GitHub `opic-practice`)에 push.
+      Pages 설정: Settings → Pages → Deploy from a branch → `main` / `(root)`.
+
+이후 수정할 때: 파일 수정 → `sw.js`의 `CACHE` 버전 올리기 → 커밋 → `git push`. 1~2분 뒤 폰에서 앱을 껐다 켠다.
 
 ## 8. 나중에 해 볼 것 (지금은 하지 않음)
 
