@@ -49,6 +49,7 @@ export async function render(view, attemptId) {
       <div class="card">
         <div class="row between"><b>내 답변</b><span class="small muted">${fmtTime(at.duration)}${at.stats ? ` · ${at.stats.words}단어 · ${at.stats.wpm} wpm` : ''}</span></div>
         ${audioUrl ? `<audio controls preload="metadata" src="${audioUrl}"></audio>` : '<div class="small muted">녹음 파일 없음</div>'}
+        ${silenceHtml(at)}
         ${(at.duration || 0) < 60 && !['rp_ask', 'rp_eva'].includes(q.type) ? '<div class="pill warn">1분 미만 답변 — AL 목표라면 1분 30초 이상을 권장합니다</div>' : ''}
       </div>
 
@@ -99,6 +100,7 @@ export async function render(view, attemptId) {
     if (act === 'speakQ') playQuestion(q.text, { onFallback: (m) => toast(m, 4000) });
     else if (act === 'speakImproved') speak(at.feedback?.improved_answer || '');
     else if (act === 'stopSpeak') stopSpeak();
+    else if (act === 'seek') { const au = view.querySelector('audio'); if (au) { au.currentTime = Math.max(0, Number(b.dataset.t) - 1); au.play().catch(() => {}); } }
     else if (act === 'analyze') runAnalyze();
     else if (act === 'sample') openSample(q.id);
     else if (act === 'toNote') {
@@ -147,6 +149,27 @@ function fixWebmDuration(audio) {
     audio.addEventListener('timeupdate', reset);
     audio.currentTime = 1e7;
   }, { once: true });
+}
+
+// 침묵 구간: 답변 전체를 한 줄 막대로 (파랑 = 말함, 주황 = 시작 전 침묵·2초 이상 멈춤)
+function silenceHtml(at) {
+  const s = at.stats?.silence;
+  const d = at.duration;
+  if (!s || !d) return '';
+  const pct = (t) => `${Math.min(100, (t / d) * 100).toFixed(1)}%`;
+  const quiet = [...(s.lead >= 1 ? [{ start: 0, len: s.lead }] : []), ...s.pauses];
+  let grad = ''; let pos = 0;
+  for (const p of quiet) {
+    grad += `var(--primary) ${pct(pos)} ${pct(p.start)}, var(--warn) ${pct(p.start)} ${pct(p.start + p.len)}, `;
+    pos = p.start + p.len;
+  }
+  grad += `var(--primary) ${pct(pos)} 100%`;
+  const total = s.pauses.reduce((a, p) => a + p.len, 0);
+  return `
+    <div class="small mt">소리가 난 시간 <b>${fmtTime(s.voiced)}</b> · 시작까지 <b>${s.lead.toFixed(1)}초</b> · 2초 이상 멈춤 <b>${s.pauses.length}번</b>${s.pauses.length ? ` (합계 ${total.toFixed(1)}초)` : ''}</div>
+    <div class="bar"><div style="width:100%;background:linear-gradient(to right, ${grad})"></div></div>
+    ${s.pauses.length ? `<div class="row gap wrap mt">${s.pauses.map((p) => `<button class="btn tiny" data-act="seek" data-t="${p.start}">▶ ${fmtTime(p.start)} · ${p.len.toFixed(1)}초</button>`).join('')}</div>
+    <div class="small muted">멈춘 곳을 누르면 그 직전부터 들을 수 있어요. 소리 크기로 판단한 참고값입니다.</div>` : ''}`;
 }
 
 function scoreBar(label, v) {

@@ -92,7 +92,38 @@ export async function toWav16k(blob) {
   src.connect(off.destination);
   src.start();
   const rendered = await off.startRendering();
-  return { wav: encodeWav(rendered.getChannelData(0), rate), duration: decoded.duration };
+  const ch = rendered.getChannelData(0);
+  return { wav: encodeWav(ch, rate), duration: decoded.duration, silence: findSilence(ch, rate) };
+}
+
+/**
+ * 침묵 구간 찾기. 반환(초): { lead: 첫 말소리까지, voiced: 소리가 난 시간 합계, pauses: [{ start, len }] 말 중간의 minPause 초 이상 멈춤 }
+ * shortcut: 소리 크기만 봄(말소리 크기의 15% 미만 = 조용함) — 주변 소음이 크면 멈춤을 놓칠 수 있음. 부정확하면 음성 검출(VAD)로 교체
+ */
+export function findSilence(samples, rate, minPause = 2) {
+  const W = 0.05; // 50ms 단위
+  const win = Math.round(rate * W);
+  const n = Math.floor(samples.length / win);
+  const rms = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    for (let j = i * win; j < (i + 1) * win; j++) sum += samples[j] * samples[j];
+    rms[i] = Math.sqrt(sum / win);
+  }
+  const loud = n ? Float32Array.from(rms).sort()[Math.floor(n * 0.9)] : 0; // 녹음 볼륨이 달라도 같은 기준이 되도록 상대값 사용
+  const th = Math.max(loud * 0.15, 0.003);
+  const r1 = (x) => Math.round(x * 10) / 10;
+  let first = -1; let last = -1; let voiced = 0;
+  for (let i = 0; i < n; i++) if (rms[i] >= th) { if (first < 0) first = i; last = i; voiced++; }
+  if (first < 0) return { lead: r1(n * W), voiced: 0, pauses: [] };
+  const pauses = [];
+  let run = -1;
+  for (let i = first; i <= last; i++) {
+    if (rms[i] < th) { if (run < 0) run = i; continue; }
+    if (run >= 0 && (i - run) * W >= minPause) pauses.push({ start: r1(run * W), len: r1((i - run) * W) });
+    run = -1;
+  }
+  return { lead: r1(first * W), voiced: r1(voiced * W), pauses };
 }
 
 export function encodeWav(samples, sampleRate) {

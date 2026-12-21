@@ -182,7 +182,7 @@ async function analyzeOne(id, onStatus) {
     await put('attempts', at);
     try {
       onStatus?.('녹음 변환 중…');
-      const { wav, duration } = await toWav16k(blob);
+      const { wav, duration, silence } = await toWav16k(blob);
       if (duration && (!at.duration || Math.abs(duration - at.duration) > 2)) at.duration = duration;
       const data = await blobToBase64(wav);
       onStatus?.('AI가 답변을 듣고 분석 중…');
@@ -195,7 +195,7 @@ async function analyzeOne(id, onStatus) {
       });
       const fb = normalizeFeedback(raw, q.type);
       at.feedback = fb;
-      at.stats = speechStats(fb.transcript, at.duration);
+      at.stats = { ...speechStats(fb.transcript, at.duration), silence };
       at.status = 'done';
       at.analyzedAt = Date.now();
       at.model = settings().feedbackModel;
