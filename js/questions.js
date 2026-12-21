@@ -17,7 +17,7 @@ export const TYPE_LABELS = {
   adv_issue: '15번: 이슈·뉴스',
 };
 
-export const SRC_LABELS = { s: '교재 원문', y: '여우오픽 기출', a: 'AI 보완' };
+export const SRC_LABELS = { s: '교재 원문', y: '여우오픽 기출', a: 'AI 보완', m: '내가 추가' };
 
 // 유형별 연습 화면에서 묶어서 보여줄 그룹
 export const TYPE_GROUPS = [
@@ -1041,8 +1041,20 @@ export function questionsOfRpSet(setId) {
   return out;
 }
 
+/* 내가 직접 추가한 질문 — 설정(settings.customQuestions = [{ id, type, text }])에 저장되고 settings.js 가 여기로 넣어 줌.
+   연습 화면의 '내가 추가한 질문'에서만 출제 (모의고사·유형별 연습에는 안 섞임) */
+export const MY_TOPIC = 'my';
+let CUSTOM = [];
+export function setCustomQuestions(list) {
+  CUSTOM = (Array.isArray(list) ? list : [])
+    .filter((q) => typeof q?.id === 'string' && q.id.startsWith('my.') && typeof q.text === 'string' && q.text.trim() && TYPE_LABELS[q.type])
+    .map((q) => ({ id: q.id, topic: MY_TOPIC, type: q.type, text: q.text.trim(), src: 'm' }));
+}
+export function customQuestions() { return CUSTOM; }
+
 export function getQuestion(qid) {
   if (!qid) return null;
+  if (qid.startsWith('my.')) { const q = CUSTOM.find((x) => x.id === qid); return q ? { ...q } : null; }
   if (qid === 'intro') return { ...INTRO };
   if (qid.startsWith('rp.')) {
     const m = qid.match(/^rp\.(.+)\.([qsx])(\d+)$/);
@@ -1058,6 +1070,7 @@ export function allQuestions() {
 
 export function topicLabel(tid) {
   if (tid === 'intro') return '자기소개';
+  if (tid === MY_TOPIC) return '내가 추가한 질문';
   if (String(tid).startsWith('rp:')) return `롤플레이 · ${RP_BY_ID[tid.slice(3)]?.label || ''}`;
   return TOPICS[tid]?.label || tid;
 }

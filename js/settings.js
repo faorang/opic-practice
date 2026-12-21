@@ -1,5 +1,5 @@
 import { get, put } from './db.js';
-import { MY_SURVEY } from './questions.js';
+import { MY_SURVEY, setCustomQuestions } from './questions.js';
 
 export const DEFAULTS = {
   apiKey: '',
@@ -17,6 +17,7 @@ export const DEFAULTS = {
   aiVoice: 'Erinome',
   ttsModel: 'gemini-3.8-flash-tts',
   profileNote: '',
+  customQuestions: [],                 // 내가 직접 추가한 질문 [{ id, type, text }]
   survey: { ...MY_SURVEY, activities: [...MY_SURVEY.activities] }, // Background Survey 답 (기본값 = 내 실제 선택)
 };
 
@@ -25,6 +26,7 @@ let cache = { ...DEFAULTS };
 export async function loadSettings() {
   const saved = await get('kv', 'settings');
   cache = { ...DEFAULTS, ...(saved || {}) };
+  setCustomQuestions(cache.customQuestions);
   if (!cache.survey) cache.survey = DEFAULTS.survey; // 예전 버전에서 저장된 '서베이 없음'은 내 기본 선택으로
   return cache;
 }
@@ -35,6 +37,7 @@ export function settings() {
 
 export async function saveSettings(patch) {
   cache = { ...cache, ...patch };
+  setCustomQuestions(cache.customQuestions);
   await put('kv', cache, 'settings');
   return cache;
 }

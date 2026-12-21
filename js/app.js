@@ -25,6 +25,7 @@ const ROUTES = [
   [/^\/exam\/(\d+)$/, examstart, 'render', null],
   [/^\/rp\/([\w-]+)$/, practice, 'renderRpSet', 'practice'],
   [/^\/practice$/, practice, 'render', 'practice'],
+  [/^\/my$/, practice, 'renderMy', 'practice'],
   [/^\/topic\/([\w-]+)$/, practice, 'renderTopic', 'practice'],
   [/^\/session\/([\w-]+)$/, runner, 'render', null],
   [/^\/review\/([\w-]+)$/, historyView, 'renderReview', 'history'],

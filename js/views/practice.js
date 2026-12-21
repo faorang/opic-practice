@@ -1,14 +1,14 @@
 // 연습 선택 화면 · 주제별 질문 목록 · 모범답안
-import { settings } from '../settings.js';
-import { TOPICS, TYPE_GROUPS, TYPE_LABELS, SRC_LABELS, ALL_RP_SETS, rpSet, questionsOfRpSet, questionsOfTopic, surveyTopicIds, surpriseTopicIds, referenceTopicIds, getQuestion, topicLabel } from '../questions.js';
+import { settings, saveSettings } from '../settings.js';
+import { TOPICS, TYPE_GROUPS, TYPE_LABELS, SRC_LABELS, ALL_RP_SETS, rpSet, questionsOfRpSet, questionsOfTopic, surveyTopicIds, surpriseTopicIds, referenceTopicIds, getQuestion, topicLabel, customQuestions } from '../questions.js';
 import { buildTypePractice, comboFor } from '../exam.js';
 import { EXAM_SETS } from '../sets.js';
 import { stopSpeak } from '../tts.js';
 import { playQuestion } from '../aivoice.js';
-import { esc, enText, setTitle, openSheet, toast } from '../ui.js';
+import { esc, enText, setTitle, openSheet, toast, confirmBox } from '../ui.js';
 import { startSession } from './runner.js';
 import { openExamples } from './examples.js';
-import { getAll } from '../db.js';
+import { getAll, uid } from '../db.js';
 
 // 내 예시 답변이 있는 질문 id (질문 카드에 표시)
 async function noteIds() {
@@ -22,7 +22,7 @@ export function startMock(setNo) {
 
 const srcTag = (src) => `<span class="tag src-${src}">${esc(SRC_LABELS[src] || '')}</span>`;
 
-function questionCard(q, mine = new Set()) {
+function questionCard(q, mine = new Set(), extra = '') {
   return `
     <div class="card">
       <div class="small"><span class="tag">${esc(TYPE_LABELS[q.type])}</span> ${srcTag(q.src)}${mine.has(q.id) ? ' <span class="tag note-tag">📝 내 예시 있음</span>' : ''}</div>
@@ -31,7 +31,7 @@ function questionCard(q, mine = new Set()) {
         <button class="btn small primary" data-one="${q.id}">● 연습</button>
         <button class="btn small" data-say="${q.id}">🔊 듣기</button>
         <button class="btn small" data-sample="${q.id}">📘 예시 답변</button>
-        <a class="btn small" href="#/note/${esc(q.id)}">📝 내 예시</a>
+        <a class="btn small" href="#/note/${esc(q.id)}">📝 내 예시</a>${extra}
       </div>
     </div>`;
 }
@@ -79,6 +79,12 @@ export async function render(view) {
       ${others.length ? `<details class="mt"><summary>다른 서베이 주제</summary><div class="chips">${others.map(chip).join('')}</div></details>` : ''}
       <b class="mt">롤플레이 관련 (참고용 · 모의고사 콤보에는 안 나옴)</b>
       <div class="chips">${referenceTopicIds().map(chip).join('')}</div>
+    </div>
+
+    <div class="card">
+      <b>내가 추가한 질문</b>
+      <p class="small muted">시험에서 받은 질문이나 따로 구한 기출을 직접 넣어 연습 (현재 ${customQuestions().length}개)</p>
+      <a class="btn" href="#/my">질문 추가 · 연습</a>
     </div>
 
     <div class="card">
@@ -133,6 +139,44 @@ export async function renderTopic(view, tid) {
     }
   });
   commonClicks(view, `${t.label} 연습`);
+  return () => stopSpeak();
+}
+
+/* ───── 내가 추가한 질문 ───── */
+export async function renderMy(view) {
+  setTitle('내가 추가한 질문');
+  const qs = [...customQuestions()].reverse(); // 최근에 넣은 것부터
+  const mine = await noteIds();
+  const reload = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+  view.innerHTML = `
+    <div class="card">
+      <b>질문 추가</b>
+      <label class="field">유형 (피드백 기준이 이 유형으로 정해져요)
+        <select id="myType">${Object.entries(TYPE_LABELS).map(([k, l]) => `<option value="${k}" ${k === 'desc' ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="field">질문 (영어)
+        <textarea id="myText" class="note-area small-area" maxlength="1500" placeholder="예: Tell me about a park you often go to. What does it look like?"></textarea></label>
+      <button class="btn primary" data-act="add">추가</button>
+      <p class="small muted">연습 화면의 이 목록에서만 출제되고, 모의고사·유형별 연습에는 섞이지 않습니다. 백업 파일에 함께 들어갑니다.</p>
+    </div>
+    ${qs.length ? qs.map((q) => questionCard(q, mine, `<button class="btn small" data-del="${esc(q.id)}">🗑 삭제</button>`)).join('') : '<div class="card muted">아직 추가한 질문이 없습니다.</div>'}`;
+
+  view.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const saved = settings().customQuestions || [];
+    if (b.dataset.act === 'add') {
+      const text = view.querySelector('#myText').value.replace(/\s+/g, ' ').trim();
+      if (!text) { toast('질문을 입력해 주세요'); return; }
+      await saveSettings({ customQuestions: [...saved, { id: uid('my.'), type: view.querySelector('#myType').value, text }] });
+      toast('질문을 추가했습니다');
+      reload();
+    } else if (b.dataset.del) {
+      if (!(await confirmBox('이 질문을 삭제할까요? 이미 연습한 기록과 피드백은 그대로 남습니다.', '삭제'))) return;
+      await saveSettings({ customQuestions: saved.filter((q) => q.id !== b.dataset.del) });
+      reload();
+    }
+  });
+  commonClicks(view, '내가 추가한 질문');
   return () => stopSpeak();
 }
 
