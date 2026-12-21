@@ -1,5 +1,5 @@
 // 오픽 연습 서비스 워커: 온라인이면 항상 최신 파일(네트워크 우선), 오프라인이면 캐시 사용
-const CACHE = 'opic-app-v16';
+const CACHE = 'opic-app-v17';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './js/aivoice.js', './js/analysis.js',
   './js/app.js', './js/bank.js', './js/criteria.js', './js/db.js', './js/exam.js', './js/gemini.js', './js/lookup.js',

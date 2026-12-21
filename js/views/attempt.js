@@ -1,7 +1,7 @@
 // 답변 피드백 화면
 import { get, put, byIndex } from '../db.js';
 import { getQuestion, TYPE_LABELS, SRC_LABELS, topicLabel } from '../questions.js';
-import { analyzeAttempt, inProgress, SCORE_LABELS, STRUCTURE_GUIDE } from '../analysis.js';
+import { analyzeAttempt, inProgress, overallScore, SCORE_LABELS, STRUCTURE_GUIDE } from '../analysis.js';
 import { saveExpression } from '../lookup.js';
 import { friendlyError } from '../gemini.js';
 import { speak, stopSpeak } from '../tts.js';
@@ -61,6 +61,7 @@ export async function render(view, attemptId) {
           ${at.status !== 'analyzing' && !statusMsg ? '<button class="btn primary" data-act="analyze">AI 분석하기</button>' : ''}
         </div>` : ''}
 
+      <div id="cmpBox"></div>
       ${fb ? feedbackHtml(fb, q) : ''}
 
       <div class="actions">${nextNav()}</div>
@@ -76,6 +77,10 @@ export async function render(view, attemptId) {
     const list = (await byIndex('attempts', 'qid', at.qid)).filter((a) => a.id !== at.id).sort((a, b) => b.createdAt - a.createdAt);
     const box = view.querySelector('#prevList');
     if (!box) return;
+    // 재도전 전후 비교: 이 답변보다 먼저 한, 분석이 끝난 가장 최근 답변과 비교
+    const before = list.find((a) => a.createdAt < at.createdAt && a.status === 'done' && a.feedback);
+    const cmp = view.querySelector('#cmpBox');
+    if (cmp && before && at.feedback) cmp.innerHTML = compareHtml(at, before);
     box.innerHTML = list.length
       ? list.map((a) => `<a class="list-item" href="#/attempt/${a.id}"><span>${fmtDate(a.createdAt)} · ${fmtTime(a.duration)}</span><b>${esc(a.feedback?.estimated_level || (a.status === 'done' ? '-' : '미분석'))}</b></a>`).join('')
       : '이 질문의 다른 기록이 없습니다.';
@@ -149,6 +154,34 @@ function fixWebmDuration(audio) {
     audio.addEventListener('timeupdate', reset);
     audio.currentTime = 1e7;
   }, { once: true });
+}
+
+/** 재도전 전후 비교 카드 (prev = 같은 질문의 직전 답변) */
+export function compareHtml(at, prev) {
+  const fb = at.feedback; const pf = prev.feedback;
+  const arrow = (a, b) => `${a} → <b>${b}</b>`;
+  const sc = overallScore(fb); const psc = overallScore(pf);
+  const facts = [
+    `예상 등급 ${arrow(esc(pf.estimated_level || '-'), esc(fb.estimated_level || '-'))}`,
+    sc != null && psc != null ? `평균 ${arrow(psc.toFixed(1), sc.toFixed(1))}점` : '',
+    `문법 오류 ${arrow((pf.grammar_errors || []).length, (fb.grammar_errors || []).length)}개`,
+    `길이 ${arrow(fmtTime(prev.duration), fmtTime(at.duration))}`,
+    at.stats?.silence && prev.stats?.silence ? `2초 이상 멈춤 ${arrow(prev.stats.silence.pauses.length, at.stats.silence.pauses.length)}번` : '',
+  ].filter(Boolean);
+  // 기준: 두 답변 모두 판정받은 항목만 비교
+  const was = new Map((pf.criteria || []).map((c) => [c.id, c.pass]));
+  const both = (fb.criteria || []).filter((c) => was.has(c.id));
+  const group = (label, cls, items) => items.map((c) => `<div class="fix"><span class="tag ${cls}">${label}</span> ${esc(c.ko)}</div>`).join('');
+  return `
+    <div class="card accent">
+      <div class="row between"><b>지난번과 비교</b><a class="small" href="#/attempt/${esc(prev.id)}">${fmtDate(prev.createdAt)} 답변 보기</a></div>
+      <div class="small">${facts.join(' · ')}</div>
+      ${both.length ? `
+        <div class="small mt">기준 통과 ${arrow(`${both.filter((c) => was.get(c.id)).length}/${both.length}`, `${both.filter((c) => c.pass).length}/${both.length}`)}</div>
+        ${group('미흡 → 통과', 'ok', both.filter((c) => c.pass && !was.get(c.id)))}
+        ${group('통과 → 미흡', 'ref-tag', both.filter((c) => !c.pass && was.get(c.id)))}
+        ${group('아직 미흡', '', both.filter((c) => !c.pass && !was.get(c.id)))}` : '<div class="small muted mt">지난번 답변은 기준 점검 전에 분석되어 기준은 비교할 수 없습니다.</div>'}
+    </div>`;
 }
 
 // 침묵 구간: 답변 전체를 한 줄 막대로 (파랑 = 말함, 주황 = 시작 전 침묵·2초 이상 멈춤)
