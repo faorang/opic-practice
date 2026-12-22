@@ -89,7 +89,7 @@
 | `js/stats.js`, `js/retry.js` | 약점 통계, 점수 낮은 문항 복습 |
 | `js/db.js`, `js/settings.js` | IndexedDB 래퍼, 설정 저장 |
 | `js/notes.js`, `js/lookup.js`, `js/scripts.js`, `js/scriptmap.js` | 내 예시 답변, 단어장, 교재 스크립트 불러오기·연결표 |
-| `js/avatar.js` | 문제 화면의 면접관 아바타 SVG (동작은 `css/app.css`의 `.av`) |
+| `js/avatar.js` | 시험·문제 화면의 면접관 아바타 SVG와 상태 전환 (동작은 `css/app.css`의 `.av`) |
 | `js/recorder.js`, `js/tts.js`, `js/aivoice.js` | 녹음(WAV 변환), 폰 음성, AI 질문 음성 |
 | `sw.js` | 서비스 워커. 캐시 버전(`CACHE`)과 파일 목록(`SHELL`)을 직접 나열 |
 
@@ -137,7 +137,7 @@
 ### 8장 이후 추가한 것
 
 - 재도전 전후 비교: 피드백 화면 맨 위 '지난번과 비교' 카드 (`attempt.js`의 `compareHtml`). 같은 질문의 직전 분석 완료 답변과 등급·점수·문법 오류 수·길이·멈춤·기준 변화를 비교. 저장 형식 변경 없음.
-- 면접관 아바타: 문제 화면(연습·모의고사)에서 대기·질문 중·녹음 중에 따라 움직인다 (`runner.js`의 `setAvatar`).
+- 면접관 아바타: 문제 화면(연습·모의고사·복습)과 샘플 질문에서 대기·질문 중·녹음 중에 따라 움직인다 (`avatar.js`의 `setAvatar`). 시험 시작·난이도 재조정 화면에는 대기 모습으로 나온다.
 
 ## 9. 결정된 것
 

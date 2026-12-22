@@ -122,7 +122,6 @@ input, select, textarea {
 .runner .progress { height: 6px; background: var(--line); border-radius: 999px; margin: 6px 0 12px; overflow: hidden; }
 .runner .progress > div { height: 100%; background: var(--primary); }
 .q-card { text-align: center; }
-.ava { font-size: 44px; }
 /* 면접관 아바타 (js/avatar.js) */
 .av { display: block; width: 160px; margin: 0 auto; }
 .q-card:has(#qText:not(.hidden)) .av { width: 96px; } /* 질문 글이 보이면 줄여서 녹음 버튼이 화면 밖으로 덜 밀리게 */

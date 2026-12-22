@@ -1,4 +1,4 @@
-// 문제 화면의 면접관 아바타. 동작은 css/app.css의 .av (기본 = 대기, .speaking = 질문 중, .listening = 녹음 중)
+// 시험·문제 화면의 면접관 아바타. 동작은 css/app.css의 .av (기본 = 대기, .speaking = 질문 중, .listening = 녹음 중)
 export const AVATAR_SVG = `<svg class="av" viewBox="0 0 240 240" aria-hidden="true">
 <defs><clipPath id="avFrame"><circle cx="120" cy="120" r="116"/></clipPath><clipPath id="avMouth"><ellipse cx="120" cy="138" rx="11" ry="8"/></clipPath></defs>
 <g clip-path="url(#avFrame)"><path fill="#cfe0fb" d="M0 0h240v240H0z"/><path fill="#e6effd" d="M22 20h62v104H22zM156 20h62v104h-62z"/><path fill="#b9d0f5" d="M0 172h240v68H0z"/>
@@ -23,3 +23,6 @@ export const AVATAR_SVG = `<svg class="av" viewBox="0 0 240 240" aria-hidden="tr
 <g class="talk"><g clip-path="url(#avMouth)"><path fill="#7d2932" d="M106 128h28v20h-28z"/><path fill="#fff" d="M106 128h28v6h-28z"/><ellipse cx="120" cy="147" rx="8" ry="5" fill="#e27c7c"/></g><ellipse cx="120" cy="138" rx="11" ry="8" fill="none" stroke="#b64a4d" stroke-width="2.4"/></g>
 <path fill="#4a3532" d="M73 108c-5-42 14-65 49-65 34 0 51 23 45 65-5-9-7-19-9-28-20 1-39-5-50-17-5 15-16 23-27 27-3 6-5 12-8 18z"/>
 </g></g></g></svg>`;
+
+/** mode: '' (대기) | 'speaking' | 'listening' */
+export const setAvatar = (view, mode) => view.querySelector('.av')?.setAttribute('class', `av ${mode}`);

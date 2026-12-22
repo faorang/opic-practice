@@ -6,6 +6,7 @@ import { Recorder, recordingSupported } from '../recorder.js';
 import { stopSpeak } from '../tts.js';
 import { playQuestion } from '../aivoice.js';
 import { esc, setTitle, toast, fmtTime } from '../ui.js';
+import { AVATAR_SVG, setAvatar } from '../avatar.js';
 import { mountSurveyForm } from './survey.js';
 import { startSession } from './runner.js';
 
@@ -143,7 +144,7 @@ export async function render(view, setNo = null) {
     const SAMPLE = 'This is a sample question. Tell me about what you did yesterday.';
     view.innerHTML = `${stepHead()}
       <div class="card center">
-        <div class="ava">🎧</div>
+        ${AVATAR_SVG}
         <b>샘플 질문 (채점되지 않음)</b>
         <p class="small muted">실제 시험처럼 Play를 눌러 질문을 듣고 답해 보세요. 이 답변은 저장되지 않습니다.</p>
         <div id="sqState" class="q-state"></div>
@@ -158,14 +159,21 @@ export async function render(view, setNo = null) {
     playB.onclick = async () => {
       playB.classList.add('hidden');
       st.textContent = '질문을 듣는 중…';
-      await playQuestion(SAMPLE, { onFallback: (m) => toast(m, 3000) });
+      setAvatar(view, 'speaking');
+      await playQuestion(SAMPLE, {
+        onStatus: (m) => { if (step === 4) { st.textContent = m || '질문을 듣는 중…'; setAvatar(view, m ? '' : 'speaking'); } },
+        onFallback: (m) => toast(m, 3000),
+      });
       if (step !== 4) return;
+      setAvatar(view, '');
       try { await rec.start(); } catch { st.textContent = '마이크를 사용할 수 없습니다.'; playB.classList.remove('hidden'); return; }
+      setAvatar(view, 'listening');
       stopB.classList.remove('hidden');
       recTimer = setInterval(() => { st.textContent = `녹음 중… ${fmtTime(rec.elapsed())}`; }, 250);
     };
     stopB.onclick = () => {
       clearInterval(recTimer); rec.cancel();
+      setAvatar(view, '');
       stopB.classList.add('hidden'); playB.classList.remove('hidden');
       st.textContent = '샘플 답변 완료. 준비되면 본 시험을 시작하세요.';
     };
@@ -178,7 +186,7 @@ export async function render(view, setNo = null) {
     const replaced = built?.plan.replaced || [];
     view.innerHTML = `${stepHead()}
       <div class="card center">
-        <div class="ava">🎧</div>
+        ${AVATAR_SVG}
         <b>시험을 시작합니다</b>
         <p>${setNo ? `여우오픽 기출 <b>${setNo}회</b> · ` : ''}Self Assessment: <b>${level}단계</b> · 총 ${setNo || level > 2 ? 15 : 12}문항 · 40분</p>
         ${replaced.length ? `<p class="small muted">내가 고르지 않은 서베이 주제가 있던 ${replaced.map((x) => `${x.at}번(${esc(x.from)} → ${esc(x.to)})`).join(', ')} 콤보는 내 서베이 주제로 바뀌어 출제됩니다.</p>` : ''}
@@ -203,5 +211,5 @@ export async function render(view, setNo = null) {
   }
 
   go(0);
-  return () => { cleanupStep?.(); stopSpeak(); rec.cancel(); clearInterval(recTimer); if (micUrl) URL.revokeObjectURL(micUrl); };
+  return () => { step = -1; cleanupStep?.(); stopSpeak(); rec.cancel(); clearInterval(recTimer); if (micUrl) URL.revokeObjectURL(micUrl); };
 }

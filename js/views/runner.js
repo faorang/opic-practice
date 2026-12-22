@@ -9,7 +9,7 @@ import { Recorder, recordingSupported } from '../recorder.js';
 import { stopSpeak, ttsSupported } from '../tts.js';
 import { playQuestion as playQ, aiVoiceEnabled, prefetchQuestions } from '../aivoice.js';
 import { esc, enText, fmtTime, setTitle, toast, confirmBox } from '../ui.js';
-import { AVATAR_SVG } from '../avatar.js';
+import { AVATAR_SVG, setAvatar } from '../avatar.js';
 import { mountReference } from './reference.js';
 import { analyzeAttempt, overallScore } from '../analysis.js';
 
@@ -120,8 +120,6 @@ export async function render(view, sessionId) {
   const show = (id, on) => el(id)?.classList.toggle('hidden', !on);
   const setState = (msg) => { const s = el('qState'); if (s) s.textContent = msg; };
 
-  const setAvatar = (mode) => view.querySelector('.av')?.setAttribute('class', `av ${mode}`); // '' | speaking | listening
-
   if (!ttsSupported() && !aiVoiceEnabled()) { showText = true; show('qText', true); }
 
   // 지금 문항에 답하는 동안 다음 문항 AI 음성을 미리 준비
@@ -188,13 +186,13 @@ export async function render(view, sessionId) {
     clearTimeout(replayTimer);
     show('playBtn', false); show('recBtn', false); show('stopBtn', false); show('replayBtn', false); show('nextBtn', false);
     setState('질문을 듣는 중…');
-    setAvatar('speaking');
+    setAvatar(view, 'speaking');
     const { ok } = await playQ(q.text, {
-      onStatus: (m) => { if (alive) { setState(m || '질문을 듣는 중…'); setAvatar(m ? '' : 'speaking'); } }, // 음성 준비 중에는 입을 멈춤
+      onStatus: (m) => { if (alive) { setState(m || '질문을 듣는 중…'); setAvatar(view, m ? '' : 'speaking'); } }, // 음성 준비 중에는 입을 멈춤
       onFallback: (m) => toast(m, 4000),
     });
     if (!alive) return;
-    setAvatar('');
+    setAvatar(view, '');
     if (!ok) { toast('음성 재생에 실패했습니다. 질문 텍스트를 확인하세요.'); showText = true; show('qText', true); }
     state = 'ready';
     openReplayWindow();
@@ -220,7 +218,7 @@ export async function render(view, sessionId) {
     }
     if (!alive) { rec.cancel(); return; }
     state = 'recording';
-    setAvatar('listening');
+    setAvatar(view, 'listening');
     setState('답변 녹음 중… 다 말하면 ‘답변 완료’를 누르세요.');
     show('recBox', true); show('recBtn', false); show('stopBtn', true); show('nextBtn', false);
     timer = setInterval(() => {
@@ -273,7 +271,7 @@ export async function render(view, sessionId) {
   async function finishAnswer() {
     if (state !== 'recording') return;
     state = 'saving';
-    setAvatar('');
+    setAvatar(view, '');
     stopTimers(); clearTimeout(replayTimer);
     show('stopBtn', false); show('replayBtn', false);
     setState('저장 중…');
@@ -368,7 +366,7 @@ function renderAdjust(view, session) {
   const cur = session.difficulty;
   view.innerHTML = `
     <div class="card center">
-      <div class="ava">🎧</div>
+      ${AVATAR_SVG}
       <b>난이도 재조정</b>
       <p>지금까지와 비교해 남은 질문의 난이도를 선택하세요.</p>
       <p class="small muted">실제 시험에서도 7번 뒤에 나오는 단계입니다. 대부분 ‘비슷한 질문’을 권장합니다.</p>
