@@ -9,6 +9,7 @@ import { Recorder, recordingSupported } from '../recorder.js';
 import { stopSpeak, ttsSupported } from '../tts.js';
 import { playQuestion as playQ, aiVoiceEnabled, prefetchQuestions } from '../aivoice.js';
 import { esc, enText, fmtTime, setTitle, toast, confirmBox } from '../ui.js';
+import { AVATAR_SVG } from '../avatar.js';
 import { mountReference } from './reference.js';
 import { analyzeAttempt, overallScore } from '../analysis.js';
 
@@ -82,7 +83,7 @@ export async function render(view, sessionId) {
       <div class="progress"><div style="width:${(session.index / session.qids.length) * 100}%"></div></div>
 
       <div class="card q-card">
-        <div class="ava">🎧</div>
+        ${AVATAR_SVG}
         <div id="qState" class="q-state">${mock ? 'Play 버튼을 누르면 질문이 나옵니다.' : '질문을 들을 준비가 되면 아래 버튼을 누르세요.'}</div>
         <div id="qText" class="q-text ${showText ? '' : 'hidden'}">${enText(q.text)}</div>
         ${mock ? '' : `<button id="toggleText" class="link">${showText ? '질문 숨기기' : '질문 텍스트 보기'}</button>`}
@@ -118,6 +119,8 @@ export async function render(view, sessionId) {
   const el = (id) => view.querySelector('#' + id);
   const show = (id, on) => el(id)?.classList.toggle('hidden', !on);
   const setState = (msg) => { const s = el('qState'); if (s) s.textContent = msg; };
+
+  const setAvatar = (mode) => view.querySelector('.av')?.setAttribute('class', `av ${mode}`); // '' | speaking | listening
 
   if (!ttsSupported() && !aiVoiceEnabled()) { showText = true; show('qText', true); }
 
@@ -185,11 +188,13 @@ export async function render(view, sessionId) {
     clearTimeout(replayTimer);
     show('playBtn', false); show('recBtn', false); show('stopBtn', false); show('replayBtn', false); show('nextBtn', false);
     setState('질문을 듣는 중…');
+    setAvatar('speaking');
     const { ok } = await playQ(q.text, {
-      onStatus: (m) => { if (alive) setState(m || '질문을 듣는 중…'); },
+      onStatus: (m) => { if (alive) { setState(m || '질문을 듣는 중…'); setAvatar(m ? '' : 'speaking'); } }, // 음성 준비 중에는 입을 멈춤
       onFallback: (m) => toast(m, 4000),
     });
     if (!alive) return;
+    setAvatar('');
     if (!ok) { toast('음성 재생에 실패했습니다. 질문 텍스트를 확인하세요.'); showText = true; show('qText', true); }
     state = 'ready';
     openReplayWindow();
@@ -215,6 +220,7 @@ export async function render(view, sessionId) {
     }
     if (!alive) { rec.cancel(); return; }
     state = 'recording';
+    setAvatar('listening');
     setState('답변 녹음 중… 다 말하면 ‘답변 완료’를 누르세요.');
     show('recBox', true); show('recBtn', false); show('stopBtn', true); show('nextBtn', false);
     timer = setInterval(() => {
@@ -267,6 +273,7 @@ export async function render(view, sessionId) {
   async function finishAnswer() {
     if (state !== 'recording') return;
     state = 'saving';
+    setAvatar('');
     stopTimers(); clearTimeout(replayTimer);
     show('stopBtn', false); show('replayBtn', false);
     setState('저장 중…');

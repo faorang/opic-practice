@@ -123,6 +123,23 @@ input, select, textarea {
 .runner .progress > div { height: 100%; background: var(--primary); }
 .q-card { text-align: center; }
 .ava { font-size: 44px; }
+/* 면접관 아바타 (js/avatar.js) */
+.av { display: block; width: 160px; margin: 0 auto; }
+.q-card:has(#qText:not(.hidden)) .av { width: 96px; } /* 질문 글이 보이면 줄여서 녹음 버튼이 화면 밖으로 덜 밀리게 */
+.av .head,.av .lids,.av .talk,.av .body{transform-box:view-box}
+.av .body{animation:breathe 4s ease-in-out infinite}
+.av .lids{transform-origin:120px 99px;animation:blink 4.6s infinite}
+.av .head{transform-origin:120px 165px}
+.av .talk{opacity:0;transform-origin:120px 138px}
+.av.speaking .smile{opacity:0}.av.speaking .talk{opacity:1;animation:talk .62s ease-in-out infinite}
+.av.speaking .head{animation:sway 3.2s ease-in-out infinite}
+.av.listening .head{animation:nod 5s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(1.5px)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(0)}96%,98%{transform:scaleY(1)}}
+@keyframes talk{0%,100%{transform:scale(.9,.25)}25%{transform:scale(1,1)}45%{transform:scale(.8,.45)}70%{transform:scale(1.08,.8)}}
+@keyframes sway{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1.3deg)}}
+@keyframes nod{0%,64%,100%{transform:translateY(0)}72%{transform:translateY(4px)}80%{transform:translateY(0)}87%{transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){.av *{animation:none!important}.av .lids{transform:scaleY(0)}}
 .q-state { color: var(--muted); margin: 6px 0; }
 .q-card .q-text { text-align: left; }
 .rec-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; text-align: center; }
